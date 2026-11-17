@@ -111,13 +111,19 @@ class PlantillaSistema
      */
     public static function avisoSistemaEnDesarrollo(): array
     {
+        $mensaje = "⚠️ *AVISO IMPORTANTE* ⚠️\n\n" .
+                   "Estimado asociado, este canal de atención por WhatsApp se encuentra en *fase de desarrollo y pruebas piloto*.\n\n" .
+                   "📌 *Ten en cuenta:*\n" .
+                   "• 🔍 *Consultas disponibles:* Puedes consultar tus datos personales, facturas pendientes e historial de consumo con total normalidad.\n" .
+                   "• ⚠️ *Trámites en fase de prueba:* Las funciones de *Reclamos, Reconexiones y Pagos* aún *NO están disponibles de forma oficial* y las acciones simuladas en este chat *NO se registrarán en el sistema central de COSMOL R.L.*\n\n" .
+                   "📍 *Atención oficial y emergencias:*\n" .
+                   "Para trámites oficiales o reportes urgentes, por favor acude a nuestras *Oficinas* o comunícate con un *Asesor de COSMOL* utilizando las opciones del menú principal por este mismo medio.\n\n" .
+                   "Agradecemos tu comprensión y apoyo en esta etapa de evaluación. 🤝";
+
         return [
             'type' => 'text',
             'text' => [
-                'body' => "⚠️ *AVISO IMPORTANTE — ENTORNO DE PRUEBAS* ⚠️\n\n" .
-                          "Estimado socio, este canal de atención por WhatsApp se encuentra en *fase de desarrollo y pruebas piloto*.\n\n" .
-                          "Las consultas, solicitudes o trámites simulados realizados en este chat *NO se registrarán ni afectarán el sistema central de COSMOL R.L.*\n\n" .
-                          "Agradecemos tu comprensión y colaboración para evaluar este nuevo servicio digital. 🤝"
+                'body' => $mensaje
             ]
         ];
     }

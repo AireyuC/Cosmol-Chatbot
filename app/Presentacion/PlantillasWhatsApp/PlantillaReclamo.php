@@ -15,13 +15,15 @@ class PlantillaReclamo
      */
     public static function menuReclamos(?string $mensajePersonalizado = null): array
     {
-        $mensaje = $mensajePersonalizado ?? "*Atención de Reclamos (Paso 1 de 4)*\n\n" .
-                                            "Para registrar y derivar tu reporte a la cuadrilla técnica completaremos 4 pasos sencillos:\n" .
+        $mensaje = $mensajePersonalizado ?? "🚨 *Atención de Reclamos (Paso 1 de 4 — MÓDULO DE PRUEBA)*\n\n" .
+                                            "⚠️ *AVISO:* Este servicio se encuentra en *fase de pruebas piloto*. El reclamo generado es *simulado* y *NO se registrará en el sistema central ni se derivará a cuadrillas reales*.\n" .
+                                            "_(Para emergencias o reclamos oficiales, contacta a un Asesor o visita nuestras Oficinas en el menú principal)._\n\n" .
+                                            "Para registrar y evaluar este reporte de prueba completaremos 4 pasos sencillos:\n" .
                                             "1. Tipo de reclamo\n" .
                                             "2. Confirmación de ubicación\n" .
                                             "3. Fotografía de evidencia\n" .
                                             "4. Detalle y referencias\n\n" .
-                                            "Por favor, selecciona en la lista de opciones el tipo de situación que deseas reportar:";
+                                            "Por favor, selecciona en la lista de opciones la situación a reportar:";
 
         $rows = [
             [
@@ -194,9 +196,11 @@ class PlantillaReclamo
      */
     public static function confirmacionExitosa(string $ticket): string
     {
-        return "*Reporte de Reclamo Registrado*\n\n" .
+        return "🚨 *Reporte de Reclamo Registrado (Simulación)*\n\n" .
                "Ticket de seguimiento: *#{$ticket}*\n\n" .
-               "Tu reporte ha sido registrado exitosamente. Nuestras cuadrillas técnicas lo tienen en agenda para su atención oportuna. Muchas gracias por tu colaboración.";
+               "Tu reporte de prueba ha sido generado exitosamente.\n\n" .
+               "⚠️ *Recordatorio importante:* Al encontrarse en fase piloto, este reporte *NO se ha derivado al sistema operativo de cuadrillas reales*.\n\n" .
+               "Para atención oficial o emergencias, te invitamos a comunicarte con un *Asesor de COSMOL* o visitar nuestras *Oficinas* desde el menú principal. ¡Muchas gracias por tu colaboración en esta prueba! 🤝";
     }
 
     /**

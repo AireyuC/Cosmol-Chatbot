@@ -17,8 +17,10 @@ class PlantillaReconexion
     {
         $detalleDireccion = !empty($direccion) ? "\n• Dirección registrada: {$direccion}\n" : '';
 
-        $bodyText = "*Solicitud de Reconexión (Paso 1 de 4)*\n\n" .
-                    "Para programar la reconexión de tu servicio completaremos 4 pasos sencillos:\n" .
+        $bodyText = "🔧 *Solicitud de Reconexión (Paso 1 de 4 — MÓDULO DE PRUEBA)*\n\n" .
+                    "⚠️ *AVISO:* Este trámite se encuentra en *fase piloto de prueba*. La solicitud registrada es *simulada* y *NO generará una orden oficial de corte/reconexión en el sistema central de COSMOL R.L.*\n" .
+                    "_(Para una reconexión oficial, acude a la Oficina de Reconexiones o contacta a un Asesor desde el menú)._\n\n" .
+                    "Para evaluar el proceso completaremos 4 pasos sencillos:\n" .
                     "1. Confirmación de ubicación\n" .
                     "2. Tipo de reconexión\n" .
                     "3. Fotografía del medidor\n" .
@@ -185,9 +187,11 @@ class PlantillaReconexion
      */
     public static function confirmacionExitosa(string $ticket): string
     {
-        return "*Solicitud de Reconexión Programada*\n\n" .
+        return "🔧 *Solicitud de Reconexión Programada (Simulación)*\n\n" .
                "Ticket de trámite: *#{$ticket}*\n\n" .
-               "Tu solicitud ha sido registrada exitosamente. La cuadrilla técnica de COSMOL R.L. programará la visita a la brevedad posible para restablecer tu servicio de agua potable.";
+               "Tu solicitud de prueba ha sido registrada exitosamente.\n\n" .
+               "⚠️ *Recordatorio importante:* Al encontrarse en fase piloto, esta orden *NO se enviará a las cuadrillas técnicas reales*.\n\n" .
+               "Para solicitar la restitución oficial de tu servicio, por favor apersónate a la *Oficina de Reconexiones* (Calle Isaías Parada) o comunícate con un *Asesor de COSMOL* desde el menú principal. ¡Muchas gracias por tu participación! 🤝";
     }
 
     /**

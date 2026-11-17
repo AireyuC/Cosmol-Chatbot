@@ -41,8 +41,8 @@ class PlantillaPago
                     "💰 Total a pagar: *{$totalFormateado} Bs.*\n\n" .
                     "{$detallePeriodos}\n\n" .
                     "📲 *Canales de pago disponibles:*\n" .
-                    "1. *Directo en WhatsApp (QR Simple):* Toca el botón abajo para elegir cuántos periodos pagar (se aplican desde la más antigua).\n" .
-                    "2. *Enlace Web (Multipago):*\n" .
+                    "1. *Simulación QR en WhatsApp (Prueba Piloto):* Elige cuántos periodos pagar para simular el proceso de cobro digital.\n" .
+                    "2. *Enlace Oficial Web (Multipago):*\n" .
                     "👉 https://multipago.com/service/cosmol_payment/first\n\n" .
                     "Toca el botón abajo para elegir tus periodos a cancelar 👇";
 
@@ -134,16 +134,16 @@ class PlantillaPago
         $qrData = urlencode("COSMOL_PAGO_QR|SOCIO:{$codSocio}|MONTO:{$montoTotal}|PERIODOS:{$periodosTexto}");
         $qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=400x400&data={$qrData}&margin=10";
 
-        $bodyText = "💳 *Pago por QR Simple — COSMOL R.L.*\n" .
+        $bodyText = "💳 *Pago por QR Simple — COSMOL R.L. (MÓDULO DE PRUEBA)*\n\n" .
+                    "⚠️ *ATENCIÓN — SIMULACIÓN PILOTO:*\n" .
+                    "_Este código QR es únicamente de prueba y demostración. NO realices transferencias de dinero real a este código QR, ya que NO se registrará en el sistema comercial ni cancelará tus facturas reales de COSMOL R.L._\n\n" .
                     "📌 Código Fijo: *{$codSocio}*\n" .
                     "🧾 Factura{$plural} a cancelar: *{$cantidad}* ({$periodosTexto})\n" .
-                    "💰 Monto total: *{$montoFormateado} Bs.*\n" .
-                    "⏱️ Validez del QR: *15 minutos*\n\n" .
-                    "📲 *Instrucciones para pagar:*\n" .
-                    "1. Realiza una captura de pantalla a este código QR o guarda la imagen.\n" .
-                    "2. Abre tu app bancaria móvil preferida.\n" .
-                    "3. Selecciona la opción *Pago Simple / QR* y escanea la captura.\n\n" .
-                    "_Al ser un módulo Alpha de prueba, presiona el botón abajo para simular la confirmación del pago:_";
+                    "💰 Monto simulado: *{$montoFormateado} Bs.*\n" .
+                    "⏱️ Validez: *15 minutos*\n\n" .
+                    "📲 *Para evaluar el flujo en esta prueba:*\n" .
+                    "Presiona el botón *\"✅ Simular Pago\"* para generar un comprobante digital demostrativo.\n\n" .
+                    "_(Para pagos reales y oficiales, utiliza el enlace de Multipago o acude a nuestras oficinas centrales)._";
 
         return [
             'type' => 'interactive',
@@ -199,17 +199,17 @@ class PlantillaPago
         $nroRecibo = 'REC-MOCK-' . strtoupper(substr(md5($codSocio . time()), 0, 8));
         $fechaHora = date('d/m/Y H:i');
 
-        $bodyText = "🎉 *¡Pago Realizado con Éxito!* (Simulación)\n\n" .
+        $bodyText = "🎉 *¡Pago Simulado con Éxito!* (Entorno de Pruebas)\n\n" .
                     "🏢 *COOPERATIVA DE SERVICIOS PÚBLICOS MONTERO R.L.*\n" .
-                    "🧾 *Nº de Comprobante:* #{$nroRecibo}\n" .
+                    "🧾 *Nº de Comprobante:* #{$nroRecibo} (DEMO)\n" .
                     "📌 Código Fijo: *{$codSocio}*\n" .
                     "👤 Titular: *" . (!empty($nombreSocio) ? $nombreSocio : 'Socio') . "*\n" .
                     "📅 Fecha y hora: *{$fechaHora}*\n" .
-                    "💰 Monto pagado: *{$montoFormateado} Bs.*\n" .
-                    "📋 Periodos cancelados: *{$periodosTexto}* ({$cantidad} fac.)\n" .
-                    "💳 Medio: *QR Simple Interbancario*\n" .
-                    "✅ Estado: *CONCILIADO*\n\n" .
-                    "_Este es un comprobante digital de prueba (Alpha). Sus facturas se encuentran al día._";
+                    "💰 Monto simulado: *{$montoFormateado} Bs.*\n" .
+                    "📋 Periodos: *{$periodosTexto}* ({$cantidad} fac.)\n" .
+                    "💳 Medio: *QR Simple (Simulación)*\n" .
+                    "✅ Estado: *CONCILIADO EN PRUEBAS*\n\n" .
+                    "⚠️ *Recordatorio importante:* Esta es una simulación de prueba y *NO cancela tus facturas reales en el sistema comercial de COSMOL R.L.* Para pagos oficiales, visita la plataforma de Multipago o acude a nuestras oficinas.";
 
         return [
             'type' => 'interactive',

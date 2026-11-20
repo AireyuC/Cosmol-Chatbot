@@ -108,22 +108,22 @@ class PlantillaReconexion
                             'title' => 'Opciones de Reconexión',
                             'rows' => [
                                 [
-                                    'id' => 'RECONEXION_TIPO_1',
-                                    'title' => 'Corte normal',
-                                    'description' => 'Sin retiro de medidor'
+                                    'id' => 'RECONEXION_TIPO_0',
+                                    'title' => 'Sin medidor',
+                                    'description' => 'Corte normal en llave / sin retiro'
                                 ],
                                 [
-                                    'id' => 'RECONEXION_TIPO_2',
+                                    'id' => 'RECONEXION_TIPO_1',
                                     'title' => 'Con medidor',
                                     'description' => 'Con retiro de medidor'
                                 ],
                                 [
-                                    'id' => 'RECONEXION_TIPO_3',
+                                    'id' => 'RECONEXION_TIPO_2',
                                     'title' => 'Con material',
                                     'description' => 'Falta de accesorios o llave'
                                 ],
                                 [
-                                    'id' => 'RECONEXION_TIPO_4',
+                                    'id' => 'RECONEXION_TIPO_3',
                                     'title' => 'Otros',
                                     'description' => 'Otro motivo de corte'
                                 ]

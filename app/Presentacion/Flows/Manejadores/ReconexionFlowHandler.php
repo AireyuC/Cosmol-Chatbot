@@ -143,7 +143,7 @@ class ReconexionFlowHandler extends BaseFlowHandler
                 if ($tipoMensaje === 'text') {
                     $glosa = trim((string)$contenido);
                     $gps = $contextData['coordenadas_gps'] ?? '';
-                    $tipoId = (int)($contextData['id_tipo_reconexion'] ?? 1);
+                    $tipoId = isset($contextData['id_tipo_reconexion']) ? (int)$contextData['id_tipo_reconexion'] : 0;
                     $tipoUbicacion = $contextData['tipo_ubicacion'] ?? 'DOMICILIO';
                     $fotoUrl = $contextData['foto_url'] ?? '';
 

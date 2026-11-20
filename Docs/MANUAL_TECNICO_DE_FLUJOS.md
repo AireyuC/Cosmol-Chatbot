@@ -398,7 +398,7 @@ flowchart TD
     UbicacionElegida -->|Otra Ubic. GPS| PedirGPS["Estado AWAITING_RECONEXION_GPS: Enviar ubicación nativa WhatsApp"]
     PedirGPS --> RecibirGPSRecx["Socio envía coordenadas GPS"] --> GuardarGPS["Guardar coordenadas en context_data"] --> Paso2
     
-    Paso2["Paso 2: AWAITING_RECONEXION_TYPE (Presentar catálogo: Corte normal, Con medidor, Con material, Otros)"]
+    Paso2["Paso 2: AWAITING_RECONEXION_TYPE (Presentar catálogo: Sin medidor, Con medidor, Con material, Otros)"]
     Paso2 --> ElegirTipoCorte["Socio selecciona tipo de reconexión"] --> GuardarTipoCorte["Guardar id_tipo_reconexion en context_data"]
     
     GuardarTipoCorte --> Paso3["Paso 3: AWAITING_RECONEXION_PHOTO (Solicitar foto obligatoria del medidor)"]

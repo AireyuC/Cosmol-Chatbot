@@ -220,16 +220,16 @@ class PlantillaSocio
         $texto .= "\n⚡ *Solicitudes de Reconexión:*\n";
         if (!empty($reconexiones)) {
             $mapaTipos = [
-                1 => 'Corte normal',
-                2 => 'Con medidor',
-                3 => 'Con material',
-                4 => 'Otros'
+                0 => 'Sin medidor',
+                1 => 'Con medidor',
+                2 => 'Con material',
+                3 => 'Otros'
             ];
             $ultimasReconexiones = array_slice($reconexiones, -3);
             $ultimasReconexiones = array_reverse($ultimasReconexiones);
             foreach ($ultimasReconexiones as $recx) {
                 $id = $recx['id_reconexion'] ?? '?';
-                $idTipo = (int)($recx['id_tipo_reconexion'] ?? 1);
+                $idTipo = isset($recx['id_tipo_reconexion']) ? (int)$recx['id_tipo_reconexion'] : 0;
                 $tipoDesc = $mapaTipos[$idTipo] ?? 'Reconexión';
                 $estado = strtoupper(trim((string)($recx['estado'] ?? 'PENDIENTE')));
                 $emojiEstado = '🟡';

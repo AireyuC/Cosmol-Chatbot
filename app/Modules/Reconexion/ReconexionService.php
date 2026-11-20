@@ -62,7 +62,7 @@ class ReconexionService
      *
      * @param string $codigoSocio
      * @param string $coordenadasGps
-     * @param int $idTipoReconexion 1=sin medidor, 2=con medidor, 3=con material, 4=otros
+     * @param int $idTipoReconexion 0=sin medidor, 1=con medidor, 2=con material, 3=otros
      * @param string $glosa
      * @param string $fotoUrl
      * @return array

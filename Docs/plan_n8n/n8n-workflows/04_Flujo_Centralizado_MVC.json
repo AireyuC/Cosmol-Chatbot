@@ -1,0 +1,311 @@
+{
+  "name": "04_Flujo_Centralizado",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp",
+        "options": {}
+      },
+      "name": "1. Recibir Webhook Meta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        48
+      ],
+      "webhookId": "cosmol-webhook-id-post",
+      "id": "6d2f936a-edda-41f2-a529-cc63cd074f67"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.entry[0].changes[0].value.messages }}",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "id": "a00d7d21-70d0-40a4-a084-4f401f584e0e"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "2. ¿Es un mensaje válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        48
+      ],
+      "id": "c11155f2-5d7e-4ca0-9ed5-c859433009eb"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.metadata?.phone_number_id || '1257228694141168' }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"messaging_product\": \"whatsapp\",\n  \"status\": \"read\",\n  \"message_id\": $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.messages[0].id,\n  \"typing_indicator\": {\n    \"type\": \"text\"\n  }\n}) }}",
+        "options": {
+          "timeout": 3000
+        }
+      },
+      "name": "2.1 Marcar Leído y Escribiendo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        48
+      ],
+      "id": "bace4ac2-3be3-4dd0-9e21-e32433eb734c",
+      "credentials": {
+        "httpMultipleHeadersAuth": {
+          "id": "9ns95NsNIX9k4PUR",
+          "name": "Multiple Headers Auth account"
+        },
+        "httpBearerAuth": {
+          "id": "v3SHMvH2ccHqwAEC",
+          "name": "Bearer Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:80/api/webhook_whatsapp.php",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Internal-Token",
+              "value": "c4b9d031e13f41249e0c90494fbdb96a2982d6b3fcb5962b9a715a6b0c2a71d0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  telefono: $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.messages[0].from,\n  tipo_mensaje: $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.messages[0].type,\n  contenido: (function(msg){\n    if(msg.type==='text') return msg.text?.body || '';\n    if(msg.type==='interactive') return msg.interactive?.list_reply?.id || msg.interactive?.button_reply?.id || '';\n    if(msg.type==='location') return JSON.stringify(msg.location);\n    if(msg.type==='image') return msg.image?.id || '';\n    return '';\n  })($('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.messages[0])\n}) }}",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "name": "3. Procesar en PHP (Cerebro)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        48
+      ],
+      "id": "e4baef66-23e1-4563-b275-979fdc4a906c"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.whatsapp_payload }}",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "id": "53e60126-e286-4173-a0e3-262df566d01a"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "4. ¿Hay que responder?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        48
+      ],
+      "id": "9355d793-56b1-4269-b196-acfaca8d17d8"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.metadata?.phone_number_id || '1257228694141168' }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ \"messaging_product\": \"whatsapp\", \"recipient_type\": \"individual\", \"to\": $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.messages[0].from }, $json.whatsapp_payload)) }}",
+        "options": {}
+      },
+      "name": "5. Enviar a Meta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        48
+      ],
+      "id": "cc5b2c5d-b6be-44f3-93ef-f99db5a7b6a5",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "httpMultipleHeadersAuth": {
+          "id": "9ns95NsNIX9k4PUR",
+          "name": "Multiple Headers Auth account"
+        },
+        "httpBearerAuth": {
+          "id": "v3SHMvH2ccHqwAEC",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Handshake Meta (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        -160
+      ],
+      "id": "0ba42c01-2c72-4398-94a0-dfd42da62e63",
+      "webhookId": "28bfadd0-6931-4084-8e17-545527c242d0"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -160
+      ],
+      "id": "90662506-86fe-4ed2-8211-82a252be119e"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. Recibir Webhook Meta": {
+      "main": [
+        [
+          {
+            "node": "2. ¿Es un mensaje válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. ¿Es un mensaje válido?": {
+      "main": [
+        [
+          {
+            "node": "2.1 Marcar Leído y Escribiendo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2.1 Marcar Leído y Escribiendo": {
+      "main": [
+        [
+          {
+            "node": "3. Procesar en PHP (Cerebro)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Procesar en PHP (Cerebro)": {
+      "main": [
+        [
+          {
+            "node": "4. ¿Hay que responder?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. ¿Hay que responder?": {
+      "main": [
+        [
+          {
+            "node": "5. Enviar a Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handshake Meta (GET)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4e25a15d-ba60-4f69-ba78-0fab78e6e669",
+  "meta": {
+    "instanceId": "f09919b91b436b035d6d9dacfbaa72e395416976523824ab708919070183ce71"
+  },
+  "id": "KHMxzx2xJ85TSbpr",
+  "tags": []
+}

@@ -84,7 +84,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://graph.facebook.com/v25.0/1257228694141168/messages",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.metadata?.phone_number_id || '1257228694141168' }}/messages",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "httpMultipleHeadersAuth",
         "sendHeaders": true,

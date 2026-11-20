@@ -94,8 +94,8 @@ El sistema opera desacoplado en cuatro capas:
                ▼                                  ▼
 ┌──────────────────────────────┐   ┌──────────────────────────────┐
 │     PostgreSQL 16 (db)       │   │  APIs REST del Sistema SAI   │
-│   Sesiones, Buffer Reportes  │   │  (IBM Informix en Producción)│
-│    y Datos Mock de Pruebas   │   │     COSMOL_API_URL           │
+│  Persistencia chat_session   │   │  (IBM Informix en Producción)│
+│      y cola_reportes         │   │     COSMOL_API_URL           │
 └──────────────────────────────┘   └──────────────────────────────┘
 ```
 
@@ -135,7 +135,7 @@ Definidos en [`docker-compose.yml`](file:///d:/Cosmol-Chatbot/docker-compose.yml
 1. **`caddy` (`cosmol_caddy`):** Expone los puertos `80`, `443` y `8081` hacia el host.
 2. **`n8n` (`cosmol_n8n`):** Corre sobre el puerto interno `5678`, aislado del exterior; solo recibe tráfico a través de Caddy.
 3. **`backend` (`cosmol_backend`):** Contenedor `php:7.3-apache`. Completamente aislado en la red interna; procesa las peticiones enviadas por n8n.
-4. **`db` (`cosmol_postgres`):** Base de datos `postgres:16-alpine`. Almacena sesiones, buffer de contingencia y tablas mock ANSI SQL. Solo expone el puerto `127.0.0.1:5433:5432` localmente para administración con herramientas de base de datos.
+4. **`db` (`cosmol_postgres`):** Base de datos `postgres:16-alpine`. Almacena exclusivamente el estado de sesiones (`chat_session`) y la cola de contingencia y auditoría (`cola_reportes`). Solo expone el puerto `127.0.0.1:5433:5432` localmente para administración interna.
 5. **Red Interna:** Todos los contenedores se comunican a través del bridge `cosmol_internal_network` (`cosmol_network`).
 
 ### 2.4 Configuración de Entorno (.env)
@@ -143,8 +143,15 @@ Las credenciales y variables se centralizan en el archivo `.env`:
 * **n8n:** `N8N_PROXY_HOPS=1`, `GENERIC_TIMEZONE=America/La_Paz`.
 * **Caddy:** `DOMAIN_NAME=chatbot.cosmol.com.bo`.
 * **Seguridad:** `API_INTERNAL_TOKEN` (token compartido n8n ↔ PHP), `ALLOWED_ORIGIN=http://cosmol_n8n:5678`.
-* **Meta:** `WHATSAPP_TOKEN` (token permanente de usuario del sistema para descarga de multimedia).
+* **Meta WhatsApp Cloud API:**
+  * `WHATSAPP_TOKEN`: Token permanente de usuario del sistema (Graph API v25.0).
+  * `WHATSAPP_PHONE_NUMBER_ID`: `1257228694141168` (Identificador del número emisor oficial).
+  * `WHATSAPP_WABA_ID`: `1453872503249605` (WhatsApp Business Account ID de COSMOL R.L.).
+  * `META_BUSINESS_ID`: `2482041725632741` (Portfolio Comercial en Meta Business Suite).
+  * **Número Oficial Registrado:** `+591 77606122`.
+  * **Línea de Soporte Institucional (Agente):** `+591 61555507`.
 * **Integraciones:** `COSMOL_API_URL` (para el SAI Informix) y `REPORTES_API_URL` junto con `REPORTES_SYNC_ENABLED=true` para `COSMOL-Reportes`.
+* **Feature Flags y Negocio:** `FEATURE_PAGO_QR=true` (activa pago QR nativo), `FEATURE_ADVERTENCIA_DESARROLLO=true` (muestra banner de advertencia institucional de fase de desarrollo al autenticarse), `MAX_FACTURAS_MORA=1` (límite estricto de mora para reconexiones).
 
 ---
 
@@ -178,8 +185,8 @@ app/
 │   ├── Audit/                ← ConsultaAuditService (Buffer hacia Reportes)
 │   ├── Facturacion/          ← FacturacionService (Cálculo de deuda y facturas)
 │   ├── Reclamo/              ← ReclamoService (Registro técnico con GPS/Foto)
-│   ├── Reconexion/           ← ReconexionService (Evaluación de mora ≤ 2 meses)
-│   ├── Session/              ← SessionService y MaintenanceGuard
+│   ├── Reconexion/           ← ReconexionService (Mora ≤ 1 mes y orden única)
+│   ├── Session/              ← SessionService, ExpiracionService y MaintenanceGuard
 │   └── Socio/                ← SocioService (Identificación por Código Fijo)
 │
 ├── Presentacion/             ← Presentación y Flujos WhatsApp
@@ -196,7 +203,7 @@ app/
 ```
 
 ### 3.2 Endpoints Públicos Oficiales
-El directorio `public/api/` expone **únicamente dos endpoints** autorizados:
+El directorio `public/api/` expone **tres endpoints oficiales** autorizados:
 
 1. **[`webhook_whatsapp.php`](file:///d:/Cosmol-Chatbot/public/api/webhook_whatsapp.php):**
    * **Consumidor:** Orquestador n8n.
@@ -212,8 +219,14 @@ El directorio `public/api/` expone **únicamente dos endpoints** autorizados:
    * **Función:** Invoca `WebhookKernel->handle()` para procesar la interacción conversacional del socio.
 
 2. **[`cron_flush_reportes.php`](file:///d:/Cosmol-Chatbot/public/api/cron_flush_reportes.php):**
-   * **Consumidor:** Tarea programada en n8n (Schedule Trigger) o cron interno cada 2-5 minutos.
+   * **Consumidor:** Tarea programada en n8n (`05_Cron_Sincronizador_Reportes.json`) cada 2 a 5 minutos.
    * **Función:** Vacía los registros acumulados en la cola de contingencia local (`cola_reportes`) enviándolos por lotes hacia `COSMOL-Reportes`.
+
+3. **[`cron_expire_sessions.php`](file:///d:/Cosmol-Chatbot/public/api/cron_expire_sessions.php):**
+   * **Consumidor:** Tarea programada en n8n (`06_Cron_Expirador_Sesiones.json`) ejecutada cada 1 minuto.
+   * **Función:** Evalúa la inactividad de las sesiones en `chat_session`:
+     - **Subflujos (Reclamo o Reconexión):** Si transcurren más de 3 minutos de inactividad, cancela el subflujo, resetea el estado a `IN_MENU` y envía una notificación al socio por WhatsApp. Cada mensaje enviado por el socio reinicia el contador de 3 minutos a cero.
+     - **Sesión General:** Si transcurren más de 10 minutos de inactividad, expira la sesión devolviéndola al estado `AWAITING_CODE`.
 
 ### 3.3 Ciclo de Vida de la Petición y WebhookKernel
 El flujo de procesamiento al recibir una solicitud desde n8n sigue las siguientes etapas:
@@ -232,23 +245,30 @@ La interacción del socio no es efímera ni caótica; se controla mediante una M
 
 | Estado | Significado / Espera del Bot | Siguiente Transición |
 |---|---|---|
-| `AWAITING_CODE` | Esperando ingreso del Código Fijo del socio. | `MAIN_MENU` (si es válido) o reintento. |
-| `MAIN_MENU` | Socio autenticado en el menú principal interactivo. | Enrutamiento a la acción elegida. |
+| `AWAITING_CODE` | Esperando ingreso del Código Fijo del socio. | `IN_MENU` (si es válido) o reintento. |
+| `IN_MENU` | Socio autenticado en el menú principal interactivo. | Enrutamiento a la acción elegida. |
+| `AWAITING_RECLAMO_TIPO_UBICACION` | Selección de ubicación (GPS actual o Domicilio registrado). | `AWAITING_RECLAMO_GPS` o `AWAITING_RECLAMO_PHOTO`. |
 | `AWAITING_RECLAMO_GPS` | Solicita ubicación GPS nativa de WhatsApp. | `AWAITING_RECLAMO_PHOTO` |
 | `AWAITING_RECLAMO_PHOTO` | Solicita fotografía del medidor/fuga. | `AWAITING_RECLAMO_GLOSA` |
-| `AWAITING_RECLAMO_GLOSA` | Solicita referencias escritas del problema. | Registro final y retorno a `MAIN_MENU`. |
-| `AWAITING_RECONEXION_GPS` | Solicita ubicación GPS para reconexión. | `AWAITING_RECONEXION_PHOTO` |
+| `AWAITING_RECLAMO_GLOSA` | Solicita referencias escritas del problema. | Registro final (cola de reportes) y retorno a `IN_MENU`. |
+| `AWAITING_RECONEXION_TIPO_UBICACION` | Selección de ubicación para reconexión (GPS actual o Domicilio). | `AWAITING_RECONEXION_TYPE` o `AWAITING_RECONEXION_GPS`. |
+| `AWAITING_RECONEXION_TYPE` | Selección del catálogo técnico de reconexión. | `AWAITING_RECONEXION_PHOTO` |
+| `AWAITING_RECONEXION_GPS` | Solicita ubicación GPS nativa para reconexión. | `AWAITING_RECONEXION_TYPE` |
 | `AWAITING_RECONEXION_PHOTO`| Solicita fotografía del medidor cerrado. | `AWAITING_RECONEXION_GLOSA` |
-| `AWAITING_RECONEXION_GLOSA`| Solicita observaciones para el técnico. | Orden emitida y retorno a `MAIN_MENU`. |
+| `AWAITING_RECONEXION_GLOSA`| Solicita observaciones para el técnico. | Orden emitida (cola de reportes) y retorno a `IN_MENU`. |
 | `BLOCKED` | Usuario temporalmente suspendido por 5 minutos tras 3 intentos fallidos de código. | `AWAITING_CODE` tras expiración. |
+
+> **Gestión de Timeouts en Estados:**  
+> - Los estados interactivos de subflujos (`AWAITING_RECLAMO_*` y `AWAITING_RECONEXION_*`) expiran a los **3 minutos de inactividad**; el cron restaura el estado a `IN_MENU`. Cada interacción del socio reinicia dicho contador a 0.  
+> - El estado `IN_MENU` expira a los **10 minutos de inactividad**, requiriendo reingreso del Código Fijo.
 
 ### 3.6 Enrutamiento por Flujos y Acciones de Menú
 `FlowRouter` distribuye las opciones del menú principal hacia clases de acción independientes en `app/Presentacion/Flows/MenuActions/`:
-* **`PagarAction`:** Consulta las facturas adeudadas y genera los enlaces a las pasarelas de pago.
-* **`HistorialAction`:** Recupera el registro de facturas canceladas anteriormente.
-* **`ReclamoAction`:** Da inicio al flujo guiado de captura técnica.
-* **`ReconexionAction`:** Evalúa la mora actual (bloqueando si supera 2 facturas) e inicia el trámite.
-* **`EstadoTramitesAction`:** Informa al socio sobre el estado de sus reclamos o reconexiones registradas.
+* **`PagarAction`:** Consulta las facturas adeudadas mostrando cada periodo en detalle. Si `FEATURE_PAGO_QR=true`, ofrece selección individual de facturas, generación de código QR dinámico y comprobante digital. Registra el evento en `cola_reportes` al confirmarse el pago (`id_tipo = 9`). Si la función está deshabilitada, provee enlaces directos a pasarelas seguras.
+* **`HistorialAction`:** Recupera el registro de facturas canceladas anteriormente con detalle de consumo en $m^3$.
+* **`ReclamoAction`:** Da inicio al flujo guiado de captura técnica con geolocalización obligatoria.
+* **`ReconexionAction`:** Evalúa la mora actual (bloqueando si supera **1 factura impaga**) y verifica que no exista una orden de reconexión activa en proceso.
+* **`EstadoTramitesAction`:** Informa al socio sobre el estado de sus reclamos o reconexiones registradas en el SAI.
 * **`InfoAction`:** Provee información institucional, números de emergencia y horarios de atención.
 
 ### 3.7 Plantillas Nativas de WhatsApp
@@ -262,23 +282,30 @@ Ubicadas en `app/Presentacion/PlantillasWhatsApp/`, encapsulan las especificacio
 ## 4. Materia 4: Orquestación y Experiencia Visual en n8n
 
 ### 4.1 Pipeline Centralizado de Mensajería
-El flujo maestro en n8n (`04_Flujo_Centralizado_MVC_Con_Estetica.json`) opera de forma lineal y centralizada:
+El flujo maestro en n8n ([`04_Flujo_Centralizado_MVC.json`](file:///d:/Cosmol-Chatbot/Docs/plan_n8n/n8n-workflows/04_Flujo_Centralizado_MVC.json)) opera de forma lineal y centralizada:
 
 ```text
-[Webhook Meta] ──► [Filtro de Ruido] ──► [Doble Check Azul] ──► [Indicador Escribiendo] ──► [Backend PHP] ──► [Enviar a Meta]
+[Webhook Meta] ──► [Filtro de Ruido (IF)] ──► [Check Azul + Typing (HTTP)] ──► [Backend PHP (Cerebro)] ──► [¿Hay respuesta? (IF)] ──► [Enviar a Meta (HTTP)]
 ```
 
-1. **Webhook:** Recibe el payload JSON entrante desde Meta Cloud API.
-2. **Filtro de Ruido (IF):** Descarta de inmediato los acuses de estado (`sent`, `delivered`, `read`) y continúa solo con mensajes que contengan texto, interactivos, ubicación o medios.
+1. **Webhook:** Recibe el payload JSON entrante desde Meta Cloud API (`/webhook/whatsapp`).
+2. **Filtro de Ruido (IF):** Descarta de inmediato los acuses de estado (`sent`, `delivered`, `read`) y continúa solo con mensajes válidos (`messages` no vacío).
+3. **URL Dinámica con Respaldo Automático:** Tanto en el nodo estético (2.1) como en el de despacho final (5), la URL se resuelve dinámicamente mediante el `phone_number_id` provisto por Meta en la metadata del webhook entrante, manteniendo como respaldo el ID oficial (`1257228694141168`):
+   `https://graph.facebook.com/v25.0/{{ $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.metadata?.phone_number_id || '1257228694141168' }}/messages`
+4. **Autenticación Unificada (Bearer Auth):** Ambos nodos HTTP hacia Meta se autentican mediante credenciales Bearer oficiales (`httpBearerAuth`), garantizando compatibilidad y vigencia con la Graph API v25.0.
 
 ### 4.2 Nodos Estéticos en Meta Graph API v25.0
-Para garantizar una experiencia de usuario ágil y humana, n8n ejecuta de manera automática dos llamadas antes de contactar a PHP:
+Para garantizar una experiencia ágil y humana, n8n ejecuta de manera automática los indicadores estéticos antes de contactar a PHP:
 * **Doble Check Azul:** Envía `status: "read"` a Meta con el `message_id` recibido, confirmando la lectura al instante.
-* **Indicador de Escritura:** Envía una petición `typing_indicator` con `action: "typing_on"`. El usuario observa el estado *"COSMOL está escribiendo..."* mientras PHP procesa la consulta en base de datos.
+* **Indicador de Escritura:** Envía una petición `typing_indicator` con `action: "typing_on"`. El socio observa la animación *"COSMOL está escribiendo..."* mientras PHP procesa la consulta en base de datos.
 * **Desvanecimiento Automático:** En cuanto el nodo final entrega la respuesta del bot, la animación de escribiendo desaparece de forma nativa.
 
-### 4.3 Estrategia de Tolerancia a Fallos (Resiliencia)
-Ambos nodos estéticos están configurados con la directiva **`Continue on Fail: true`** (`onError: "continueRegularOutput"`) y un timeout de **2000 ms**. Si un socio tiene deshabilitada la confirmación de lectura en su privacidad personal o si Meta presenta lentitud de red, **el flujo no se bloquea** y continúa directamente hacia PHP.
+### 4.3 Estrategia de Tolerancia a Fallos y Reintentos
+* **Continue on Fail:** El nodo estético cuenta con la directiva **`Continue on Fail: true`** (`onError: "continueRegularOutput"`) y timeout de **3.000 ms**. Si un socio tiene deshabilitadas las confirmaciones de lectura en su privacidad de WhatsApp o si Meta presenta lentitud, el flujo no se interrumpe y continúa de inmediato hacia PHP.
+* **Reintentos en Entrega Final:** El Nodo 5 cuenta con `retryOnFail: true` (máx. 2 reintentos) para absorber microcortes transitorios de red hacia los servidores de Meta.
+* **Ciclo Asíncrono y Diagnóstico de Estado:** Al recibir un mensaje saliente, Meta retorna HTTP 200 con un identificador `wamid...`. Posteriormente despacha un webhook con el estado en `statuses`:
+  * `delivered` / `read`: Entrega y lectura satisfactorias.
+  * `failed` (ej. Error 131042): Alerta administrativa de elegibilidad por falta de configuración de moneda o método de pago en el Administrador Comercial de Meta.
 
 ---
 
@@ -317,20 +344,24 @@ Permite suspender la atención del bot de manera global ante mantenimientos de s
 
 ## 6. Materia 6: Integraciones y Persistencia de Datos
 
-### 6.1 Persistencia Desacoplada: PostgreSQL Mock vs APIs SAI Informix
+### 6.1 Persistencia Desacoplada: PostgreSQL (Persistencia de Sesiones y Cola) vs APIs SAI Informix
 El sistema utiliza el **Patrón Repository** sustentado en interfaces formales ubicadas en `app/Data/Interfaces/`:
-* **Entorno Actual (Pruebas):** Se utiliza `app/Data/Repositories/Postgres/` contra el contenedor `cosmol_postgres`. Las tablas siguen el estándar ANSI SQL:
-  * `socio`: Registro de asociados, teléfonos y estados de conexión.
-  * `reclamo`: Órdenes de reclamos técnicos registradas.
-  * `factura`: Detalle de períodos, consumos y deudas pendientes.
-  * `chat_session`: Persistencia del estado conversacional de los socios.
-  * `cola_reportes`: Buffer local de contingencia para auditorías.
+* **Persistencia Interna (PostgreSQL):** La base de datos contenerizada (`cosmol_postgres`) almacena de forma exclusiva las tablas necesarias para la operación y auditoría del bot:
+  * `chat_session`: Persistencia del estado conversacional de los socios, reintentos de autenticación y marcas de tiempo de inactividad (`subflujo_iniciado_at`).
+  * `cola_reportes`: Buffer local de contingencia y resiliencia para el envío diferido de auditorías y eventos hacia `COSMOL-Reportes`.
+  *(No se utilizan tablas mock en producción; toda la información de socios, deudas y órdenes técnicas se obtiene directamente del SAI).*
 * **Producción (SAI Informix):** El equipo de desarrollo preparó `app/Data/Repositories/Api/`, consumiendo `ClienteApiCosmol`. Cuando COSMOL habilite los endpoints del SAI en producción, basta con definir `COSMOL_API_URL` en `.env` sin modificar la lógica interna del bot.
 
-### 6.2 Pasarelas de Pago Duales por URL
-Debido a convenios institucionales y normativas bancarias, los pagos se procesan de manera segura redirigiendo al socio mediante enlaces oficiales formateados dinámicamente en [`PlantillaFactura.php`](file:///d:/Cosmol-Chatbot/app/Presentacion/PlantillasWhatsApp/PlantillaFactura.php):
-1. **Multipago:** `https://multipago.com/service/cosmol_payment/first`
-2. **Pago al Paso:** `https://red.pagoalpaso247.net/servicio/cosmol`
+### 6.2 Pasarelas de Pago: Pago por QR y Enlaces Externos
+1. **Pago Directo por Código QR en WhatsApp (`FEATURE_PAGO_QR`):**
+   * El bot desglosa las facturas pendientes de forma detallada.
+   * Permite al socio seleccionar los periodos específicos a cancelar.
+   * Genera el código QR de cobro institucional y emite un comprobante digital en el chat.
+   * Tras la confirmación del pago, el evento se envía a la cola de auditoría (`cola_reportes`) con tipo `id_tipo = 9`.
+2. **Pasarelas Externas Seguras por URL:**
+   Debido a convenios institucionales y normativas bancarias, los pagos también pueden procesarse mediante enlaces oficiales formateados dinámicamente en [`PlantillaFactura.php`](file:///d:/Cosmol-Chatbot/app/Presentacion/PlantillasWhatsApp/PlantillaFactura.php):
+   * **Multipago:** `https://multipago.com/service/cosmol_payment/first`
+   * **Pago al Paso:** `https://red.pagoalpaso247.net/servicio/cosmol`
 
 ### 6.3 Gestión de Multimedia (WhatsAppMediaService)
 Cuando un socio adjunta una fotografía como evidencia de reclamo o reconexión:

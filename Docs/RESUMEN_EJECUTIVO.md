@@ -2,7 +2,7 @@
 
 > **Proyecto:** Sistema Automatizado de Atención al Asociado vía WhatsApp (Fricción Cero)  
 > **Institución:** Cooperativa de Servicios Públicos Montero "COSMOL" R.L.  
-> **Canal Oficial:** Meta WhatsApp Cloud API  
+> **Canal Oficial:** Meta WhatsApp Cloud API (+591 77606122 / Línea Oficial COSMOL R.L.)  
 > **Infraestructura:** Contenerizada con Docker, Proxy Caddy SSL y Ubuntu Server  
 > **Estado:** 100% Operativo y Validado en Servidor de Pruebas
 
@@ -23,7 +23,7 @@ El sistema fue concebido bajo el principio de **fricción cero**: el asociado in
 | **Colas y saturación:** Aglomeración física de asociados en ventanillas solo para consultar montos adeudados o pedir duplicados de factura. | **Autoconsulta inmediata 24/7:** Desglose instantáneo de facturas vencidas, metros cúbicos consumidos y monto total en menos de 3 segundos. |
 | **Reclamos sin ubicación:** Quejas técnicas recibidas por teléfono o ventanilla con direcciones imprecisas (*"frente a la tienda de don Juan"*), dificultando el trabajo de las cuadrillas. | **Captura técnica obligatoria con GPS:** El bot exige la ubicación GPS nativa de WhatsApp, fotografía del problema y descripción antes de despachar la orden. |
 | **Horario limitado:** Atención técnica y comercial sujeta exclusivamente al horario administrativo de oficina. | **Disponibilidad continua:** Recepción de reclamos y consultas los 365 días del año a cualquier hora. |
-| **Morosidad y cobros:** Necesidad de acudir a puntos de cobranza físicos para regularizar deudas. | **Pasarelas de pago duales:** Enlaces directos hacia **Multipago** y **Pago al Paso** para cancelar con tarjeta o QR desde el móvil. |
+| **Morosidad y cobros:** Necesidad de acudir a puntos de cobranza físicos para regularizar deudas. | **Pasarelas de pago y QR en WhatsApp:** Pago directo mediante código QR dinámico institucional o enlaces directos hacia **Multipago** y **Pago al Paso**. |
 | **Costes de comunicación:** Los SMS masivos o llamadas tradicionales representan costos fijos recurrentes. | **Modelo $0.00 USD en Meta:** Solo atiende mensajes iniciados por el socio (*User-Initiated*), con cero coste por mensaje para la cooperativa. |
 
 ---
@@ -46,27 +46,29 @@ El sistema fue concebido bajo el principio de **fricción cero**: el asociado in
 │  Consulta y Deudas   │      │   Reclamos Técnicos  │      │  Reconexión de Agua  │
 ├──────────────────────┤      ├──────────────────────┤      ├──────────────────────┤
 │ • Desglose facturas  │      │ • Captura GPS nativo │      │ • Validación de mora │
-│ • Consumo en m³      │      │ • Foto de evidencia  │      │   (Corte si > 2 fac) │
-│ • Enlaces Multipago  │      │ • Glosa del problema │      │ • Foto del medidor   │
-│   y Pago al Paso     │      │ • Envío a cuadrillas │      │ • Emisión de orden   │
+│ • Consumo en m³      │      │ • Foto de evidencia  │      │   (Corte si > 1 fac) │
+│ • Pago por QR nativo │      │ • Glosa del problema │      │ • Bloqueo duplicados │
+│ • Enlaces Multipago  │      │ • Envío a cuadrillas │      │ • Foto del medidor   │
+│   y Pago al Paso     │      │                      │      │ • Emisión de orden   │
 └──────────────────────┘      └──────────────────────┘      └──────────────────────┘
 ```
 
 ### 3.1 Consulta de Cuentas y Pasarelas de Pago
-El socio ingresa su código fijo y el bot recupera de inmediato sus facturas pendientes con período, fecha de vencimiento y monto total. Se proporcionan botones directos a las dos pasarelas habilitadas:
-* **Multipago:** `https://multipago.com/service/cosmol_payment/first`
-* **Pago al Paso:** `https://red.pagoalpaso247.net/servicio/cosmol`
+El socio ingresa su código fijo y el bot recupera de inmediato sus facturas pendientes con período individual, consumo y monto total. Se proporcionan dos modalidades de pago:
+1. **Pago por Código QR Dinámico:** Permite seleccionar periodos adeudados individuales, genera el QR institucional de cobro y emite el comprobante digital en el chat.
+2. **Pasarelas Externas por URL:** Botones directos a **Multipago** (`https://multipago.com/service/cosmol_payment/first`) y **Pago al Paso** (`https://red.pagoalpaso247.net/servicio/cosmol`).
 
 ### 3.2 Registro Georreferenciado de Reclamos (Fugas y Agua Turbia)
 Para resolver la falta de catastro georreferenciado en sistemas heredados, el bot aplica un flujo guiado estricto donde el socio envía:
-1. **Ubicación GPS en tiempo real** enviada desde la herramienta de ubicación de WhatsApp.
+1. **Ubicación GPS en tiempo real** (o confirmación de domicilio registrado).
 2. **Fotografía del medidor o daño**, descargada y almacenada en el servidor para visualización técnica.
 3. **Glosa o referencias escritas** para orientar a los operadores de plomería o alcantarillado.
 
 ### 3.3 Reconexiones Automáticas con Regla Financiera
-El sistema valida de forma autónoma la situación de mora del asociado:
-* Si el socio adeuda **más de 2 facturas**, la reconexión es **rechazada automáticamente**, explicándole que debe regularizar su deuda antes de solicitar el servicio.
-* Si cumple la regla (≤ 2 facturas), se registra la orden con coordenadas GPS y fotografía del medidor para su restitución inmediata.
+El sistema valida de forma autónoma la situación del asociado:
+* **Mora Máxima:** Si el socio adeuda **más de 1 factura en mora**, la reconexión es **rechazada automáticamente**, explicándole que debe regularizar su deuda antes de solicitar el servicio.
+* **Candado de Trámite Único:** Si el socio ya cuenta con una reconexión pendiente o en curso, se rechaza la duplicidad indicándole que su solicitud ya está siendo atendida.
+* Si cumple la regla (≤ 1 factura y sin trámite previo activo), se registra la orden con coordenadas GPS o domicilio y fotografía del medidor para su restitución inmediata.
 
 ---
 

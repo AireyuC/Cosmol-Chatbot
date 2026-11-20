@@ -1,5 +1,5 @@
 {
-  "name": "04_Flujo_Centralizado_MVC_Con_Estetica",
+  "name": "04_Flujo_Centralizado",
   "nodes": [
     {
       "parameters": {
@@ -11,11 +11,11 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1.1,
       "position": [
-        0,
-        208
+        496,
+        48
       ],
       "webhookId": "cosmol-webhook-id-post",
-      "id": "1617d261-56bf-44c3-9f26-bb8937fc1177"
+      "id": "6d2f936a-edda-41f2-a529-cc63cd074f67"
     },
     {
       "parameters": {
@@ -45,17 +45,17 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        220,
-        208
+        720,
+        48
       ],
-      "id": "cd000ad7-76c1-4060-bd17-d2f095e54523"
+      "id": "c11155f2-5d7e-4ca0-9ed5-c859433009eb"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://graph.facebook.com/v25.0/1257228694141168/messages",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.metadata?.phone_number_id || '1257228694141168' }}/messages",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "httpMultipleHeadersAuth",
+        "nodeCredentialType": "httpBearerAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -76,17 +76,21 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        460,
-        208
+        960,
+        48
       ],
-      "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-      "onError": "continueRegularOutput",
+      "id": "bace4ac2-3be3-4dd0-9e21-e32433eb734c",
       "credentials": {
         "httpMultipleHeadersAuth": {
-          "id": "NLmPF0csahvYQHLM",
+          "id": "9ns95NsNIX9k4PUR",
           "name": "Multiple Headers Auth account"
+        },
+        "httpBearerAuth": {
+          "id": "v3SHMvH2ccHqwAEC",
+          "name": "Bearer Auth account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -114,10 +118,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        700,
-        208
+        1200,
+        48
       ],
-      "id": "8acc2afb-690a-49b3-9266-7f215d46fc6d"
+      "id": "e4baef66-23e1-4563-b275-979fdc4a906c"
     },
     {
       "parameters": {
@@ -147,17 +151,17 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        940,
-        208
+        1440,
+        48
       ],
-      "id": "66708220-59c5-4b95-b391-aaf96d1f3353"
+      "id": "9355d793-56b1-4269-b196-acfaca8d17d8"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://graph.facebook.com/v25.0/1257228694141168/messages",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('2. ¿Es un mensaje válido?').item.json.body.entry[0].changes[0].value.metadata?.phone_number_id || '1257228694141168' }}/messages",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "httpMultipleHeadersAuth",
+        "nodeCredentialType": "httpBearerAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -176,14 +180,20 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1180,
-        208
+        1680,
+        48
       ],
-      "id": "dd0e0a28-e327-49f4-b8e1-cf2f605f142f",
+      "id": "cc5b2c5d-b6be-44f3-93ef-f99db5a7b6a5",
+      "retryOnFail": true,
+      "maxTries": 2,
       "credentials": {
         "httpMultipleHeadersAuth": {
-          "id": "NLmPF0csahvYQHLM",
+          "id": "9ns95NsNIX9k4PUR",
           "name": "Multiple Headers Auth account"
+        },
+        "httpBearerAuth": {
+          "id": "v3SHMvH2ccHqwAEC",
+          "name": "Bearer Auth account"
         }
       }
     },
@@ -197,10 +207,10 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1.1,
       "position": [
-        0,
-        0
+        496,
+        -160
       ],
-      "id": "72e49020-2883-4d16-80be-0a29a6640825",
+      "id": "0ba42c01-2c72-4398-94a0-dfd42da62e63",
       "webhookId": "28bfadd0-6931-4084-8e17-545527c242d0"
     },
     {
@@ -213,10 +223,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
       "position": [
-        220,
-        0
+        720,
+        -160
       ],
-      "id": "6be09500-1e90-4037-89c7-f1e5ab4e5e0d"
+      "id": "90662506-86fe-4ed2-8211-82a252be119e"
     }
   ],
   "pinData": {},
@@ -292,10 +302,10 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "4c1d7e9f-59cf-4850-97b8-d5e9a689c1f0",
+  "versionId": "4e25a15d-ba60-4f69-ba78-0fab78e6e669",
   "meta": {
-    "instanceId": "b3d76ea7f06c9bf45afe60f928a4e7482efb5fe550b45933341e5eaabf578a84"
+    "instanceId": "f09919b91b436b035d6d9dacfbaa72e395416976523824ab708919070183ce71"
   },
-  "id": "CvcOSV2uyZ2BKRLK",
+  "id": "KHMxzx2xJ85TSbpr",
   "tags": []
 }
